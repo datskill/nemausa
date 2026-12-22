@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+    open-pull-requests-limit: 5
+    groups:
+      # Les paquets Angular doivent avancer ensemble.
+      angular:
+        patterns: ['@angular/*']
+        update-types: [minor, patch]
+      autres:
+        patterns: ['*']
+        exclude-patterns: ['@angular/*', 'electron']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/build']
+    schedule:
+      interval: monthly

@@ -66,6 +66,7 @@ export interface Settings {
   minimizeOnLaunch: boolean;
   autostart: boolean;
   autostartAvailable: boolean;
+  version: string;
   shortcut: string;
   shortcutActive: boolean;
 }
@@ -99,6 +100,10 @@ export interface Security {
     electron: { version: string; latest: string; outdated: boolean; supported: boolean; latestMajor: number };
   } | null;
 }
+export interface Update {
+  status: 'disabled' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'error';
+  version: string | null;
+}
 export type Tab = 'jeux' | 'temps' | 'securite';
 
 /** API exposée par electron/preload.js. */
@@ -122,6 +127,10 @@ export interface Bridge {
   onSecurity(listener: (security: Security) => void): () => void;
   openAdvisory(ghsa: string): Promise<void>;
   onOpenTab(listener: (tab: Tab) => void): () => void;
+  update(): Promise<Update>;
+  checkUpdate(): Promise<Update>;
+  installUpdate(): Promise<void>;
+  onUpdate(listener: (update: Update) => void): () => void;
   settings(): Promise<Settings>;
   updateSettings(change: Partial<Settings>): Promise<Settings>;
 }

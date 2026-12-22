@@ -1,5 +1,6 @@
-import { Component, ElementRef, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Icon } from './icon';
+import { UpdateState } from './update-state';
 import { Settings as SettingsData, bridge } from './bridge';
 
 @Component({
@@ -21,6 +22,16 @@ import { Settings as SettingsData, bridge } from './bridge';
             {{ s.shortcutActive ? 'Afficher ou cacher la fenêtre à tout moment : ' + s.shortcut : 'Le raccourci ' + s.shortcut + ' est déjà pris par une autre application.' }}
           </p>
         }
+        @if (data(); as s) {
+          <div class="version">
+            <p><b>Version {{ s.version }}</b><br><span class="muted">{{ update.text() }}</span></p>
+            @if (update.ready()) {
+              <button type="button" class="bouton" (click)="update.install()">Redémarrer</button>
+            } @else if (update.state().status !== 'disabled') {
+              <button type="button" class="bouton" (click)="update.check()" [disabled]="['checking', 'downloading'].includes(update.state().status)">Vérifier</button>
+            }
+          </div>
+        }
         <button class="bouton principal">Fermer</button>
       </form>
     </dialog>
@@ -38,10 +49,12 @@ import { Settings as SettingsData, bridge } from './bridge';
     input:checked::after { translate: 18px 0; }
     input:disabled { opacity: .45; }
     p { font-size: 13px; }
-    .bouton { align-self: flex-end; }
+    form > .bouton { align-self: flex-end; }
+    .version { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 12px 14px; background: var(--fond); border-radius: 12px; }
   `,
 })
 export class Settings {
+  protected readonly update = inject(UpdateState);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly data = signal<SettingsData | null>(null);
 

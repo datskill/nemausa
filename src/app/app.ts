@@ -9,6 +9,7 @@ import { SecurityPanel } from './security';
 import { SecurityState } from './security-state';
 import { Settings } from './settings';
 import { SkyBanner } from './sky';
+import { UpdateState } from './update-state';
 
 @Component({
   selector: 'app-root',
@@ -22,6 +23,11 @@ import { SkyBanner } from './sky';
           @if (t.id === 'securite' && security.alerts(); as n) {
             <span class="pastille" [attr.aria-label]="n === 1 ? '1 alerte' : n + ' alertes'">{{ n }}</span>
           }
+        </button>
+      }
+      @if (update.ready()) {
+        <button type="button" class="maj" (click)="update.install()" [title]="'Installer la version ' + update.state().version">
+          <app-icon name="telecharger" [size]="22" />Redémarrer pour mettre à jour
         </button>
       }
       <app-settings />
@@ -48,6 +54,9 @@ import { SkyBanner } from './sky';
     nav button:hover { color: var(--texte); background: var(--carte); }
     nav .actif, nav .actif:hover { color: var(--texte); background: var(--releve); font-weight: 600; }
     app-settings { margin-top: auto; }
+    nav .maj { margin-top: auto; background: var(--azur); color: #0b1c2b; font-weight: 600; line-height: 1.25; }
+    nav .maj:hover { background: #8cc8fa; color: #0b1c2b; }
+    .maj + app-settings { margin-top: 0; }
     .pastille { position: absolute; top: 4px; right: 14px; min-width: 17px; padding: 0 4px; background: var(--corail); color: #2b0f09; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 17px; }
     main { min-width: 0; padding: 20px 18px 0 10px; }
     app-hub[hidden] { display: none; }
@@ -59,6 +68,7 @@ import { SkyBanner } from './sky';
 export class App {
   protected readonly demo = isDemo;
   protected readonly security = inject(SecurityState);
+  protected readonly update = inject(UpdateState);
   protected readonly tab = signal<Tab>('jeux');
   protected readonly tabs: { id: Tab; name: string }[] = [
     { id: 'jeux', name: 'Jeux' },
