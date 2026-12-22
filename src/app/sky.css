@@ -1,0 +1,29 @@
+:host {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px;
+  min-height: 182px; padding: 32px 32px 8px; color: #fff; app-region: drag;
+}
+.heure time { display: block; font-size: 84px; font-weight: 600; font-stretch: 115%; line-height: .9; letter-spacing: -.035em; }
+.heure p { margin-top: 12px; font-size: 18px; }
+.heure p::first-letter { text-transform: uppercase; }
+.arc { justify-self: center; width: 100%; max-width: 400px; height: 140px; }
+.course { fill: none; stroke: #ffffff66; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
+.horizon { stroke: #ffffff80; stroke-width: 1.5; }
+.arenes { fill: #0a1428; opacity: .5; }
+.eclairees { fill: #fff; opacity: .15; }
+.halo { fill: #fff; opacity: .16; }
+.soleil { fill: #ffd98a; }
+.lune { fill: #e9eefb; }
+.arc text { fill: #fff; font-size: 13px; text-anchor: middle; }
+.meteo { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-width: 268px; }
+.maintenant { display: flex; align-items: center; gap: 12px; }
+.degres { font-size: 58px; font-weight: 600; font-stretch: 110%; line-height: 1; letter-spacing: -.03em; }
+.lieu { font-size: 16px; font-weight: 650; }
+.maintenant p:not(.degres) { line-height: 1.35; }
+.vent { display: flex; align-items: center; gap: 8px; }
+.vent path { fill: #fff; }
+.alerte { padding: 4px 11px; background: #fff; color: #8a2413; border-radius: 99px; font-weight: 600; font-size: 13px; }
+.bouton { app-region: no-drag; }
+@media (max-width: 1080px) {
+  :host { grid-template-columns: 1fr auto; }
+  .arc { display: none; }
+}

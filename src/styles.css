@@ -1,0 +1,46 @@
+@import '@fontsource-variable/mona-sans/wdth.css';
+
+:root {
+  --fond: #171b23;
+  --carte: #20262f;
+  --releve: #2c343f;
+  --texte: #f0f3f7;
+  --doux: #a3afbe;
+  --azur: #63b3f5;
+  --corail: #ff8a75;
+  --grand: 16px;
+  --petit: 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--fond);
+  color: var(--texte);
+  font: 400 14px/1.45 'Mona Sans Variable', sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 26px; font-weight: 650; font-stretch: 112%; line-height: 1.15; }
+h2 { font-size: 15px; font-weight: 650; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+:focus-visible { outline: 2px solid var(--azur); outline-offset: 2px; }
+.muted { color: var(--doux); }
+.carte { background: var(--carte); border-radius: var(--grand); padding: 18px; }
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 16px; background: var(--releve); border-radius: var(--petit);
+  font-weight: 550; white-space: nowrap; transition: background .15s, scale .1s;
+}
+.bouton:hover:not(:disabled) { background: #3a4452; }
+.bouton:active:not(:disabled) { scale: .97; }
+.principal { background: #fff; color: #171b23; }
+.principal:hover:not(:disabled) { background: #dfe6ee; }
+.rond { width: 38px; padding: 0; }
+.lien { color: var(--azur); }
+.lien:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--releve); border: 3px solid var(--fond); border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

@@ -1,0 +1,101 @@
+<header>
+  <h1>Jeux</h1>
+  <label class="recherche">
+    <app-icon name="chercher" [size]="18" />
+    <input #search type="search" placeholder="Rechercher" aria-label="Rechercher un jeu" title="Ctrl + F"
+      [value]="query()" (input)="query.set(search.value)" (keydown.enter)="launchFirst()">
+  </label>
+  <button type="button" class="bouton rond" (click)="scan()" [disabled]="scanning()" aria-label="Rechercher les jeux installés" title="Rechercher les jeux installés">
+    <app-icon name="actualiser" [class.tourne]="scanning()" />
+  </button>
+  <button type="button" class="bouton" (click)="add()"><app-icon name="plus" [size]="18" /> Ajouter</button>
+</header>
+
+<div class="contenu">
+  @if (library(); as lib) {
+    @if (latest(); as g) {
+      <section class="dernier" [style.--teinte]="hue(g)" aria-label="Dernier jeu">
+        @if (g.hasCover && !broken().has(key('hero', g))) {
+          <img [src]="image('hero', g)" alt="" (error)="markBroken(key('hero', g))">
+        }
+        <div>
+          <p class="titre">{{ g.name }}</p>
+          <p>{{ since(g) }}</p>
+          <button type="button" class="bouton principal" (click)="launch(g)">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500Z" fill="currentColor" /></svg>
+            {{ g.running ? 'Ouvrir' : 'Reprendre' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (lib.launchers.length && !query()) {
+      <nav aria-label="Lanceurs">
+        @for (l of lib.launchers; track l.id) {
+          <button type="button" class="bouton" (click)="launch(l)">
+            @if (!broken().has(key('icon', l))) {
+              <img [src]="image('icon', l)" alt="" width="20" height="20" (error)="markBroken(key('icon', l))">
+            }
+            {{ l.name }}
+          </button>
+        }
+      </nav>
+    }
+
+    <ul>
+      @for (g of games(); track g.id) {
+        <li>
+          <button type="button" class="jaquette" [style.--teinte]="hue(g)" (click)="launch(g)" [attr.aria-label]="'Lancer ' + g.name">
+            @if (g.hasCover && !broken().has(key('cover', g))) {
+              <img class="image" [src]="image('cover', g)" alt="" loading="lazy" (error)="markBroken(key('cover', g))">
+            } @else {
+              <span class="sans-image">
+                @if (!broken().has(key('icon', g))) {
+                  <img [src]="image('icon', g)" alt="" width="44" height="44" (error)="markBroken(key('icon', g))">
+                }
+                <span>{{ g.name }}</span>
+              </span>
+            }
+            <span class="jouer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500Z" fill="currentColor" /></svg></span>
+          </button>
+          <button type="button" class="favori" [class.actif]="g.favorite" [attr.aria-pressed]="g.favorite" [attr.aria-label]="'Favori : ' + g.name" (click)="act('toggleFavorite', g)">
+            <app-icon name="etoile" [size]="18" [filled]="g.favorite" />
+          </button>
+          <div class="legende">
+            <div>
+              <p class="nom" [title]="g.name">{{ g.name }}</p>
+              <p [class]="g.running ? 'en-jeu' : 'muted'">{{ played(g) }}</p>
+            </div>
+            <button type="button" class="outil" [attr.aria-label]="'Options de ' + g.name" [attr.aria-expanded]="menu() === g.id" (click)="toggleMenu($event, g.id)">
+              <app-icon name="options" [size]="18" />
+            </button>
+          </div>
+          @if (menu() === g.id) {
+            <div class="menu">
+              <button type="button" (click)="act('pickCover', g)">Changer la jaquette</button>
+              <button type="button" (click)="act('removeGame', g)">Retirer du hub</button>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="vide">
+          @if (query()) {
+            <p>Aucun jeu ne correspond à « {{ query() }} ».</p>
+          } @else if (scanning()) {
+            <p>Recherche des jeux installés…</p>
+          } @else {
+            <p>Aucun jeu détecté. Glisse un raccourci dans cette fenêtre ou choisis un fichier avec « Ajouter ».</p>
+          }
+        </li>
+      }
+    </ul>
+    @if (lib.hiddenCount && !query()) {
+      <p class="masques muted">
+        {{ lib.hiddenCount === 1 ? '1 jeu retiré.' : lib.hiddenCount + ' jeux retirés.' }}
+        <button type="button" class="lien" (click)="restore()">Tout remettre</button>
+      </p>
+    }
+  }
+</div>
+
+<p class="message" role="status" [class.visible]="message()">{{ message() }}</p>

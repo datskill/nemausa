@@ -1,0 +1,102 @@
+@let s = security.state();
+<header>
+  <h1>Sécurité</h1>
+  <button type="button" class="bouton" (click)="security.check()" [disabled]="s.checking">
+    {{ s.checking ? 'Contrôle en cours…' : 'Contrôler maintenant' }}
+  </button>
+</header>
+
+@if (s.error) {
+  <p class="alerte" role="alert">
+    Le dernier contrôle a échoué ({{ s.error }}). Vérifie la connexion internet ; un nouvel essai aura lieu dans l'heure.
+    @if (s.result) {
+      Les résultats ci-dessous datent du contrôle précédent.
+    }
+  </p>
+}
+
+@if (s.result; as r) {
+  <section class="carte resume" [class.touche]="security.alerts()">
+    <app-icon [name]="security.alerts() ? 'alerte' : 'securite'" [size]="44" />
+    <div>
+      <p class="bilan">
+        @if (security.appFindings().length; as n) {
+          {{ n === 1 ? 'Une faille connue touche' : n + ' failles connues touchent' }} l'application
+        } @else {
+          Aucune faille connue dans l'application
+        }
+      </p>
+      <p class="muted">
+        {{ r.count }} bibliothèques contrôlées le {{ r.checkedAt | date: "d MMMM 'à' HH:mm" }}. Contrôle à chaque lancement, puis toutes les 24 h.
+      </p>
+    </div>
+  </section>
+
+  <section class="carte">
+    <h2>Electron {{ r.electron.version }}</h2>
+    @if (!r.electron.supported) {
+      <p><b class="grave">Version abandonnée.</b> Elle ne reçoit plus de correctifs : passe à la version {{ r.electron.latestMajor }}.</p>
+      <code>npm install -D electron&#64;{{ r.electron.latestMajor }}</code>
+    } @else if (r.electron.outdated) {
+      <p>
+        <b class="grave">Mise à jour disponible : {{ r.electron.latest }}.</b> Elle peut contenir des correctifs de sécurité de Chromium et de Node.
+      </p>
+      <code>npm install -D electron&#64;{{ r.electron.latest }}</code>
+    } @else {
+      <p>À jour. Les correctifs de Chromium et de Node arrivent avec ses mises à jour.</p>
+    }
+  </section>
+
+  @if (app().length) {
+    <section class="carte">
+      <h2>Dans l'application</h2>
+      <ng-container [ngTemplateOutlet]="liste" [ngTemplateOutletContext]="{ $implicit: app() }" />
+    </section>
+  }
+  @if (tools().length) {
+    <section class="carte">
+      <h2>Dans les outils de développement</h2>
+      <p class="muted">Ces bibliothèques servent à compiler l'app sur ton PC. Elles ne sont pas dans l'app installée.</p>
+      <ng-container [ngTemplateOutlet]="liste" [ngTemplateOutletContext]="{ $implicit: tools() }" />
+    </section>
+  }
+  @if (r.findings.length) {
+    <section class="carte">
+      <h2>Corriger</h2>
+      <p>
+        Dans le dossier du projet, lance cette commande, puis redémarre avec « npm start ». Si tu utilises la version installée, recrée-la avec « npm run dist
+        ».
+      </p>
+      <code>npm audit fix</code>
+      <p class="muted">Une alerte qui reste ensuite attend un correctif de la bibliothèque qui l'utilise.</p>
+    </section>
+  }
+} @else if (!s.error) {
+  <p class="muted bilan-attente">Contrôle des bibliothèques en cours…</p>
+}
+
+<ng-template #liste let-groups>
+  @for (g of groups; track g.key) {
+    <details [open]="g.findings[0].runtime || g.findings.length < 3">
+      <summary>
+        <b>{{ g.name }}</b> {{ g.version }}
+        <span class="niveau" [class.grave]="g.findings[0].severity === 'critical' || g.findings[0].severity === 'high'">
+          {{ g.findings.length === 1 ? '1 faille' : g.findings.length + ' failles' }}, gravité {{ label(g.findings[0].severity).toLowerCase() }}
+        </span>
+      </summary>
+      <ul>
+        @for (f of g.findings; track f.id) {
+          <li>
+            <p>{{ f.title }}</p>
+            <p class="muted">
+              @if (f.ghsa) {
+                <button type="button" class="lien" (click)="security.open(f.ghsa)">{{ f.cve ?? f.ghsa }}</button>
+              }
+              {{ label(f.severity) }}{{ f.score ? ' (' + (f.score | number: '1.1-1') + ' sur 10)' : '' }}, {{ f.fixed ? 'corrigée en ' + f.fixed : 'pas de version corrigée connue' }}
+            </p>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+</ng-template>

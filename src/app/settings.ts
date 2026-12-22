@@ -1,0 +1,63 @@
+import { Component, ElementRef, signal, viewChild } from '@angular/core';
+import { Icon } from './icon';
+import { Settings as SettingsData, bridge } from './bridge';
+
+@Component({
+  selector: 'app-settings',
+  imports: [Icon],
+  template: `
+    <button type="button" class="ouvrir" (click)="open()"><app-icon name="reglages" [size]="22" />Réglages</button>
+    <dialog #dialog (click)="closeOutside($event)" aria-labelledby="titre-reglages">
+      <form method="dialog">
+        <h1 id="titre-reglages">Réglages</h1>
+        @if (data(); as s) {
+          <label><input type="checkbox" [checked]="s.minimizeOnLaunch" (change)="set('minimizeOnLaunch', $event)"> Réduire la fenêtre au lancement d'un jeu</label>
+          <label><input type="checkbox" [checked]="s.closeToTray" (change)="set('closeToTray', $event)"> Garder l'app près de l'horloge quand je ferme la fenêtre</label>
+          <label><input type="checkbox" [checked]="s.autostart" [disabled]="!s.autostartAvailable" (change)="set('autostart', $event)"> Ouvrir au démarrage de Windows</label>
+          @if (!s.autostartAvailable) {
+            <p class="muted">L'ouverture au démarrage est disponible dans la version installée.</p>
+          }
+          <p class="muted">
+            {{ s.shortcutActive ? 'Afficher ou cacher la fenêtre à tout moment : ' + s.shortcut : 'Le raccourci ' + s.shortcut + ' est déjà pris par une autre application.' }}
+          </p>
+        }
+        <button class="bouton principal">Fermer</button>
+      </form>
+    </dialog>
+  `,
+  styles: `
+    .ouvrir { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; padding: 9px 0; border-radius: 12px; color: var(--doux); font-size: 11.5px; transition: background .15s; }
+    .ouvrir:hover { color: var(--texte); background: var(--carte); }
+    dialog { width: 500px; padding: 0; border: 0; border-radius: 20px; background: var(--carte); color: var(--texte); box-shadow: 0 24px 70px #000a; }
+    dialog::backdrop { background: #0b0f16b3; }
+    form { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 28px; }
+    label { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; gap: 16px; width: 100%; cursor: pointer; }
+    input { appearance: none; position: relative; flex: none; width: 42px; height: 24px; margin: 0; background: #4a5665; border-radius: 12px; cursor: pointer; transition: background .15s; }
+    input::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 50%; background: #fff; transition: translate .15s; }
+    input:checked { background: #2f86cf; }
+    input:checked::after { translate: 18px 0; }
+    input:disabled { opacity: .45; }
+    p { font-size: 13px; }
+    .bouton { align-self: flex-end; }
+  `,
+})
+export class Settings {
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  protected readonly data = signal<SettingsData | null>(null);
+
+  protected async open(): Promise<void> {
+    this.data.set(await (await bridge).settings());
+    this.dialog().nativeElement.showModal();
+  }
+
+  /** Ferme au clic sur le fond. Ne renvoie rien : un `false` annulerait le clic sur les cases. */
+  protected closeOutside(event: Event): void {
+    const dialog = this.dialog().nativeElement;
+    if (event.target === dialog) dialog.close();
+  }
+
+  protected async set(key: 'minimizeOnLaunch' | 'closeToTray' | 'autostart', event: Event): Promise<void> {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.data.set(await (await bridge).updateSettings({ [key]: checked }));
+  }
+}
