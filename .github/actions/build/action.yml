@@ -14,6 +14,19 @@ runs:
       shell: pwsh
     - run: npm run dist
       shell: pwsh
+    - name: Vérifier les fichiers de mise à jour
+      shell: pwsh
+      run: |
+        $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+        $exe = "Nemausa-installation-$version.exe"
+        foreach ($fichier in $exe, "$exe.blockmap", 'latest.yml') {
+          if (-not (Test-Path "release/$fichier")) { throw "Fichier manquant : $fichier" }
+        }
+        $infos = Get-Content release/latest.yml -Raw
+        Write-Host $infos
+        if (-not ($infos.Contains("version: $version") -and $infos.Contains($exe))) { throw 'latest.yml ne correspond pas à cette version.' }
+        if (-not (Test-Path release/win-unpacked/resources/app-update.yml)) { throw "L'application ne sait pas où chercher ses mises à jour." }
+        Get-Content release/win-unpacked/resources/app-update.yml
     - name: Ouvrir l'application
       shell: pwsh
       run: |
