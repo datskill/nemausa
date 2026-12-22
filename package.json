@@ -21,7 +21,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
+    "typescript": "~7.1.2",
     "wait-on": "^9.5.1"
   },
   "description": "Tableau de bord PC : météo de Nîmes, ressources, heure et hub de jeux",
