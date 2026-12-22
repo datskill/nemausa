@@ -29,6 +29,10 @@ contextBridge.exposeInMainWorld('nemausa', {
   onSecurity: listen('security:changed'),
   openAdvisory: call('security:open'),
   onOpenTab: listen('app:tab'),
+  update: call('update:get'),
+  checkUpdate: call('update:check'),
+  installUpdate: call('update:install'),
+  onUpdate: listen('update:changed'),
   settings: call('settings:get'),
   updateSettings: call('settings:set'),
 });

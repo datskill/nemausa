@@ -9,6 +9,8 @@ const { getWeather } = require('./weather');
 const { SystemMonitor, topProcesses } = require('./system');
 const { scan, localSteamArt } = require('./hub');
 const { PlaytimeTracker, runningPrograms, POLL } = require('./playtime');
+const { Updater } = require('./updater');
+const { smokeDir, runSmokeTest } = require('./smoke');
 const { checkLibraries, worthNotifying } = require('./security');
 
 const DEV_URL = !app.isPackaged && process.env.NEMAUSA_DEV_URL;
@@ -25,6 +27,7 @@ let tray = null;
 let store = null;
 let quitting = false;
 let tracker = null;
+let updater = null;
 
 const send = (channel, value) => {
   if (win && !win.isDestroyed()) win.webContents.send(channel, value);
@@ -274,6 +277,7 @@ const settings = () => ({
   ...store.data.settings,
   autostart: app.isPackaged && app.getLoginItemSettings().openAtLogin,
   autostartAvailable: app.isPackaged,
+  version: app.getVersion(),
   shortcut: 'Ctrl + Alt + N',
   shortcutActive: globalShortcut.isRegistered(SHORTCUT),
 });
@@ -347,15 +351,20 @@ function registerHandlers() {
     if (known) return shell.openExternal(`https://github.com/advisories/${known.ghsa}`);
   });
 
+  handle('update:get', () => updater.state);
+  handle('update:check', () => updater.check());
+  handle('update:install', () => {
+    quitting = true;
+    updater.install();
+  });
+
   handle('settings:get', () => settings());
   handle('settings:set', (change) => {
     for (const key of ['closeToTray', 'minimizeOnLaunch']) {
       if (typeof change?.[key] === 'boolean') store.data.settings[key] = change[key];
     }
     if (typeof change?.autostart === 'boolean' && app.isPackaged) {
-      // La version portable s'exécute depuis un dossier temporaire : on enregistre le vrai fichier.
-      const portable = process.env.PORTABLE_EXECUTABLE_FILE;
-      app.setLoginItemSettings({ openAtLogin: change.autostart, ...(portable && { path: portable }) });
+      app.setLoginItemSettings({ openAtLogin: change.autostart });
     }
     store.save();
     return settings();
@@ -438,6 +447,13 @@ else {
     store = new Store(path.join(app.getPath('userData'), 'nemausa.json'));
     tracker = new PlaytimeTracker(store);
     refreshTracker();
+    const smoke = smokeDir();
+    updater = new Updater({
+      // Chargé seulement dans l'app installée : en développement, il n'y a rien à mettre à jour.
+      autoUpdater: app.isPackaged ? require('electron-updater').autoUpdater : null,
+      enabled: app.isPackaged && !smoke,
+      onChange: (state) => send('update:changed', state),
+    });
     protocol.handle('app', serve);
     Menu.setApplicationMenu(null);
     registerHandlers();
@@ -446,6 +462,8 @@ else {
     startMonitoring();
     startTracking();
     startSecurityChecks();
+    updater.start();
+    if (smoke) void runSmokeTest(app, win, smoke);
     globalShortcut.register(SHORTCUT, () => (win?.isVisible() && win.isFocused() ? win.hide() : showWindow()));
   });
 }

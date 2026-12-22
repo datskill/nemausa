@@ -30,7 +30,7 @@ let library: Library = {
 };
 let settings: Settings = {
   closeToTray: true, minimizeOnLaunch: true, autostart: false, autostartAvailable: true,
-  shortcut: 'Ctrl + Alt + N', shortcutActive: true,
+  version: '1.3.0', shortcut: 'Ctrl + Alt + N', shortcutActive: true,
 };
 
 function weather(): Weather {
@@ -128,6 +128,10 @@ export const demoBridge: Bridge = {
   onSecurity: never,
   openAdvisory: async () => undefined,
   onOpenTab: never,
+  update: async () => ({ status: 'ready', version: '1.3.1' }),
+  checkUpdate: async () => ({ status: 'ready', version: '1.3.1' }),
+  installUpdate: async () => undefined,
+  onUpdate: never,
   settings: async () => settings,
   updateSettings: async (change) => (settings = { ...settings, ...change }),
 };

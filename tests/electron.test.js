@@ -16,12 +16,14 @@ const write = (file, text) => {
   fs.writeFileSync(file, text);
 };
 
+const vdf = (file) => file.replaceAll('\\', '\\\\');
+
 function fakePc() {
   const root = temp();
   const steam = path.join(root, 'Steam');
   const second = path.join(root, 'Jeux');
   write(path.join(steam, 'steam.exe'), '');
-  write(path.join(steam, 'steamapps', 'libraryfolders.vdf'), `"libraryfolders"\n{\n "0"\n {\n "path" "${steam}"\n }\n "1"\n {\n "path" "${second}"\n "apps" { "1158310" "1" }\n }\n}`);
+  write(path.join(steam, 'steamapps', 'libraryfolders.vdf'), `"libraryfolders"\n{\n "0"\n {\n "path" "${vdf(steam)}"\n }\n "1"\n {\n "path" "${vdf(second)}"\n "apps" { "1158310" "1" }\n }\n}`);
   write(path.join(steam, 'steamapps', 'appmanifest_228980.acf'), '"AppState" { "appid" "228980" "name" "Steamworks Common Redistributables" }');
   write(path.join(steam, 'steamapps', 'appmanifest_2694490.acf'), '"AppState" { "appid" "2694490" "name" "Path of Exile 2" "LastPlayed" "1765000000" }');
   write(path.join(second, 'steamapps', 'appmanifest_1158310.acf'), '"AppState" { "appid" "1158310" "name" "Crusader Kings III" }');
@@ -185,4 +187,32 @@ test('temps de jeu : un dossier trop large se limite au programme choisi', async
 test('jeu connu : le dossier surveillé couvre « boot » et « game »', () => {
   const [found] = scanKnown([], { 'ProgramFiles(x86)': 'C:\\PF' }, (f) => f.endsWith('ffxivboot.exe'));
   assert.equal(found.dir, 'C:\\PF\\SquareEnix\\FINAL FANTASY XIV - A Realm Reborn');
+});
+
+const { EventEmitter } = require('node:events');
+const { Updater } = require('../electron/updater');
+const { nextVersion } = require('../scripts/next-version');
+
+test('mise à jour : téléchargée, elle attend un accord et survit à une panne', async () => {
+  const auto = Object.assign(new EventEmitter(), { installs: 0, checkForUpdates: async () => { throw new Error('réseau'); }, quitAndInstall() { this.installs++; } });
+  const seen = [];
+  const updater = new Updater({ autoUpdater: auto, enabled: true, onChange: (s) => seen.push(s.status) });
+  assert.equal((await updater.check()).status, 'error');
+  updater.install();
+  assert.equal(auto.installs, 0);
+  auto.emit('update-available', { version: '2.0.0' });
+  auto.emit('update-downloaded', { version: '2.0.0' });
+  auto.emit('error', new Error('réseau'));
+  assert.deepEqual(updater.state, { status: 'ready', version: '2.0.0' });
+  updater.install();
+  assert.equal(auto.installs, 1);
+  assert.deepEqual(seen, ['error', 'downloading', 'ready']);
+  assert.equal(new Updater({ autoUpdater: null, enabled: false }).state.status, 'disabled');
+});
+
+test('publication : numéro de version suivant', () => {
+  assert.equal(nextVersion('1.3.0', []), '1.3.0');
+  assert.equal(nextVersion('1.3.0', ['1.3.0', '1.2.9']), '1.3.1');
+  assert.equal(nextVersion('1.3.0', ['1.3.9', '1.3.10']), '1.3.11');
+  assert.equal(nextVersion('1.4.0', ['1.3.10']), '1.4.0');
 });

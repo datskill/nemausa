@@ -1,0 +1,46 @@
+name: Construire Nemausa
+description: Teste, compile, crée l'installateur puis ouvre réellement l'application sous Windows
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        cache: npm
+    - run: npm ci
+      shell: pwsh
+    - run: npm test
+      shell: pwsh
+    - run: npm run dist
+      shell: pwsh
+    - name: Vérifier les fichiers de mise à jour
+      shell: pwsh
+      run: |
+        $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+        $exe = "Nemausa-installation-$version.exe"
+        foreach ($fichier in $exe, "$exe.blockmap", 'latest.yml') {
+          if (-not (Test-Path "release/$fichier")) { throw "Fichier manquant : $fichier" }
+        }
+        $infos = Get-Content release/latest.yml -Raw
+        Write-Host $infos
+        if (-not ($infos.Contains("version: $version") -and $infos.Contains($exe))) { throw 'latest.yml ne correspond pas à cette version.' }
+        if (-not (Test-Path release/win-unpacked/resources/app-update.yml)) { throw "L'application ne sait pas où chercher ses mises à jour." }
+        Get-Content release/win-unpacked/resources/app-update.yml
+    - name: Ouvrir l'application
+      shell: pwsh
+      run: |
+        $dossier = Join-Path $env:RUNNER_TEMP 'ouverture'
+        $app = Start-Process release/win-unpacked/Nemausa.exe -ArgumentList "--smoke-test=$dossier" -PassThru
+        if (-not $app.WaitForExit(180000)) { $app.Kill(); throw "L'application ne répond pas." }
+        $rapport = Join-Path $dossier 'rapport.json'
+        if (-not (Test-Path $rapport)) { throw "L'application s'est arrêtée sans rapport (code $($app.ExitCode))." }
+        Get-Content $rapport
+        if (-not (Get-Content $rapport -Raw | ConvertFrom-Json).ok) { throw "Le test d'ouverture a échoué." }
+    - if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ouverture-windows
+        path: ${{ runner.temp }}/ouverture
+        if-no-files-found: ignore
+        retention-days: 14
