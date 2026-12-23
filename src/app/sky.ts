@@ -1,7 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Christmas } from './christmas';
 import { Icon, weatherIcon } from './icon';
 import { skyAt } from './sky-colors';
+import { ThemeState } from './theme-state';
 import { WeatherState } from './weather-state';
 import { describe, warnings, windName } from './weather-text';
 
@@ -15,9 +17,10 @@ const ARENA = (() => {
 
 @Component({
   selector: 'app-sky',
-  imports: [DatePipe, DecimalPipe, Icon],
+  imports: [Christmas, DatePipe, DecimalPipe, Icon],
   host: { '[style.background]': 'view().gradient' },
   template: `
+    @if (christmas()) { <app-christmas /> }
     <div class="heure">
       <time>{{ now() | date: 'HH:mm' }}</time>
       <p>{{ now() | date: 'EEEE d MMMM' }}</p>
@@ -28,6 +31,17 @@ const ARENA = (() => {
       <circle [attr.cx]="body().x" [attr.cy]="body().y" r="19" class="halo" />
       <circle [attr.cx]="body().x" [attr.cy]="body().y" r="10" [class]="view().day ? 'soleil' : 'lune'" />
       <path [attr.d]="arena" fill-rule="evenodd" class="arenes" [class.eclairees]="!view().day" />
+      @if (christmas()) {
+        <path d="M105 83q95-8.500 190 0" class="neige-toit" />
+        <g transform="translate(326 130)">
+          <path d="M-3-9h6v9h-6Z" class="tronc" />
+          <path d="M0-60 11-42H6L16-25H9L21-8H-21L-9-25H-16L-6-42H-11Z" class="sapin" />
+          <path d="M-10-42Q-3-39 3-42M-15-25Q-6-21 4-25M-20-8Q-8-4 6-8" class="sapin-neige" />
+          <circle cx="4" cy="-35" r="2.200" class="boule-or" /><circle cx="-5" cy="-30" r="2.200" class="boule-rouge" />
+          <circle cx="9" cy="-15" r="2.400" class="boule-rouge" /><circle cx="-7" cy="-14" r="2.400" class="boule-or" />
+          <path d="M0-70 2.300-63.500 9-63.400 3.700-59.300 5.600-52.800 0-56.700-5.600-52.800-3.700-59.300-9-63.400-2.300-63.500Z" class="etoile" />
+        </g>
+      }
       <path d="M0 130H400" class="horizon" />
       @if (weather.today(); as t) {
         <text x="20" y="150">{{ (view().day ? t.sunrise : t.sunset) | date: 'H:mm' }}</text>
@@ -67,6 +81,8 @@ const ARENA = (() => {
 })
 export class SkyBanner {
   protected readonly weather = inject(WeatherState);
+  private readonly theme = inject(ThemeState);
+  protected readonly christmas = computed(() => this.theme.current() === 'noel');
   protected readonly now = signal(new Date());
   protected readonly arena = ARENA;
   protected readonly icon = weatherIcon;

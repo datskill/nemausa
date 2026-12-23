@@ -48,14 +48,15 @@ import { UpdateState } from './update-state';
   `,
   styles: `
     :host { display: grid; grid-template: auto minmax(0, 1fr) / 92px minmax(0, 1fr) 316px; height: 100vh; }
-    app-sky { grid-column: 1 / -1; }
+    /* Au-dessus du contenu, pour que la guirlande de Noël puisse déborder. */
+    app-sky { grid-column: 1 / -1; position: relative; z-index: 1; }
     nav { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 14px; }
     nav button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; padding: 9px 0; border-radius: 12px; color: var(--doux); font-size: 11.5px; transition: background .15s; }
     nav button:hover { color: var(--texte); background: var(--carte); }
     nav .actif, nav .actif:hover { color: var(--texte); background: var(--releve); font-weight: 600; }
     app-settings { margin-top: auto; }
     nav .maj { margin-top: auto; background: var(--azur); color: #0b1c2b; font-weight: 600; line-height: 1.25; }
-    nav .maj:hover { background: #8cc8fa; color: #0b1c2b; }
+    nav .maj:hover { background: color-mix(in oklab, var(--azur), #fff 25%); color: #0b1c2b; }
     .maj + app-settings { margin-top: 0; }
     .pastille { position: absolute; top: 4px; right: 14px; min-width: 17px; padding: 0 4px; background: var(--corail); color: #2b0f09; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 17px; }
     main { min-width: 0; padding: 20px 18px 0 10px; }

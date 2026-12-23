@@ -29,8 +29,9 @@ let library: Library = {
   ],
 };
 let settings: Settings = {
+  theme: 'normal',
   closeToTray: true, minimizeOnLaunch: true, autostart: false, autostartAvailable: true,
-  version: '1.3.0', shortcut: 'Ctrl + Alt + N', shortcutActive: true,
+  version: '1.4.0', shortcut: 'Ctrl + Alt + N', shortcutActive: true,
 };
 
 function weather(): Weather {
@@ -88,6 +89,7 @@ const update = (change: (e: Entry) => Entry) => {
 };
 
 export const demoBridge: Bridge = {
+  theme: 'normal',
   weather: async () => weather(),
   processes: async () => [
     { name: 'chrome', count: 24, memory: 2.9 * GB },
@@ -128,8 +130,8 @@ export const demoBridge: Bridge = {
   onSecurity: never,
   openAdvisory: async () => undefined,
   onOpenTab: never,
-  update: async () => ({ status: 'ready', version: '1.3.1' }),
-  checkUpdate: async () => ({ status: 'ready', version: '1.3.1' }),
+  update: async () => ({ status: 'ready', version: '1.4.1' }),
+  checkUpdate: async () => ({ status: 'ready', version: '1.4.1' }),
   installUpdate: async () => undefined,
   onUpdate: never,
   settings: async () => settings,

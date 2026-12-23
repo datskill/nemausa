@@ -1,6 +1,6 @@
 @import '@fontsource-variable/mona-sans/wdth.css';
 
-:root {
+:root, [data-theme='normal'] {
   --fond: #171b23;
   --carte: #20262f;
   --releve: #2c343f;
@@ -8,9 +8,32 @@
   --doux: #a3afbe;
   --azur: #63b3f5;
   --corail: #ff8a75;
+  --survol: #3a4452;
+  --menu: #394350;
+  --neutre: #4a5665;
+  --actif: #2f86cf;
+  --principal: #fff;
+  --principal-texte: #171b23;
+  --principal-survol: #dfe6ee;
   --grand: 16px;
   --petit: 10px;
   color-scheme: dark;
+}
+/* Sapin, or et rouge. Le corail reste réservé aux alertes. */
+[data-theme='noel'] {
+  --fond: #12211c;
+  --carte: #1a2e27;
+  --releve: #264037;
+  --texte: #f3f6f2;
+  --doux: #a7beb3;
+  --azur: #f0c465;
+  --survol: #335347;
+  --menu: #315045;
+  --neutre: #4b6a5e;
+  --actif: #c23540;
+  --principal: #c23540;
+  --principal-texte: #fff;
+  --principal-survol: #d5434e;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -34,10 +57,10 @@ button:disabled { cursor: default; opacity: .5; }
   height: 38px; padding: 0 16px; background: var(--releve); border-radius: var(--petit);
   font-weight: 550; white-space: nowrap; transition: background .15s, scale .1s;
 }
-.bouton:hover:not(:disabled) { background: #3a4452; }
+.bouton:hover:not(:disabled) { background: var(--survol); }
 .bouton:active:not(:disabled) { scale: .97; }
-.principal { background: #fff; color: #171b23; }
-.principal:hover:not(:disabled) { background: #dfe6ee; }
+.principal { background: var(--principal); color: var(--principal-texte); }
+.principal:hover:not(:disabled) { background: var(--principal-survol); }
 .rond { width: 38px; padding: 0; }
 .lien { color: var(--azur); }
 .lien:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
