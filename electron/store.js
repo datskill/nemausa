@@ -13,7 +13,7 @@ const DEFAULTS = {
   playtime: { days: {}, totals: {}, names: {} },
   security: null,
   securitySeen: [],
-  settings: { closeToTray: true, minimizeOnLaunch: true },
+  settings: { closeToTray: true, minimizeOnLaunch: true, theme: 'normal' },
 };
 
 class Store {

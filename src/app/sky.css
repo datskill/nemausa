@@ -1,5 +1,5 @@
 :host {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px;
+  isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px;
   min-height: 182px; padding: 32px 32px 8px; color: #fff; app-region: drag;
 }
 .heure time { display: block; font-size: 84px; font-weight: 600; font-stretch: 115%; line-height: .9; letter-spacing: -.035em; }
@@ -11,6 +11,12 @@
 .arenes { fill: #0a1428; opacity: .5; }
 .eclairees { fill: #fff; opacity: .15; }
 .halo { fill: #fff; opacity: .16; }
+.neige-toit { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+.sapin { fill: #1f7a4d; }
+.sapin-neige { fill: none; stroke: #ffffffd9; stroke-width: 1.6; stroke-linecap: round; }
+.tronc { fill: #5b3a26; }
+.boule-or, .etoile { fill: #ffd166; }
+.boule-rouge { fill: #ff5d52; }
 .soleil { fill: #ffd98a; }
 .lune { fill: #e9eefb; }
 .arc text { fill: #fff; font-size: 13px; text-anchor: middle; }

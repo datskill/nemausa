@@ -216,3 +216,18 @@ test('publication : numéro de version suivant', () => {
   assert.equal(nextVersion('1.3.0', ['1.3.9', '1.3.10']), '1.3.11');
   assert.equal(nextVersion('1.4.0', ['1.3.10']), '1.4.0');
 });
+
+const { isTheme, themeOf } = require('../electron/themes');
+
+test('thèmes : choix conservé, valeur inconnue ramenée au thème normal', () => {
+  const file = path.join(temp(), 's.json');
+  fs.writeFileSync(file, JSON.stringify({ settings: { closeToTray: false } }));
+  const store = new Store(file); // réglages d'une version sans thème
+  assert.equal(themeOf(store.data.settings), 'normal');
+  assert.equal(store.data.settings.closeToTray, false);
+  store.data.settings.theme = 'noel';
+  store.save();
+  assert.equal(themeOf(new Store(file).data.settings), 'noel');
+  assert.equal(themeOf({ theme: 'inconnu' }), 'normal');
+  assert.ok(!isTheme('toString'));
+});

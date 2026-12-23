@@ -9,7 +9,10 @@ const listen = (channel) => (listener) => {
   return () => ipcRenderer.off(channel, handler);
 };
 
+const THEME = '--nemausa-theme=';
+
 contextBridge.exposeInMainWorld('nemausa', {
+  theme: process.argv.find((arg) => arg.startsWith(THEME))?.slice(THEME.length) ?? 'normal',
   weather: call('weather:get'),
   processes: call('system:processes'),
   onSystem: listen('system:tick'),

@@ -35,6 +35,19 @@ const PROBE = `(async () => {
   };
 })()`;
 
+// Passe au thème de Noël par les Réglages, comme le ferait une personne.
+const CHRISTMAS = `(async () => {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  document.querySelector('app-settings .ouvrir').click();
+  await wait(1000);
+  document.querySelector('app-settings input[value="noel"]').click();
+  await wait(1000);
+  const { theme } = await window.nemausa.settings();
+  if (theme !== 'noel' || document.documentElement.dataset.theme !== 'noel') throw new Error("Le thème de Noël ne s'applique pas");
+  document.querySelector('app-settings dialog').close();
+  await wait(1000);
+})()`;
+
 async function runSmokeTest(app, win, dir) {
   fs.mkdirSync(dir, { recursive: true });
   const finish = (report, code) => {
@@ -44,8 +57,10 @@ async function runSmokeTest(app, win, dir) {
   const timer = setTimeout(() => finish({ ok: false, error: 'Aucune réponse après 2 minutes' }, 1), 120000);
   try {
     const details = await win.webContents.executeJavaScript(PROBE);
-    const capture = await win.webContents.capturePage();
-    fs.writeFileSync(path.join(dir, 'capture.png'), capture.toPNG());
+    const capture = async (name) => fs.writeFileSync(path.join(dir, name), (await win.webContents.capturePage()).toPNG());
+    await capture('capture.png');
+    await win.webContents.executeJavaScript(CHRISTMAS);
+    await capture('capture-noel.png');
     clearTimeout(timer);
     finish({ ok: true, version: app.getVersion(), ...details }, 0);
   } catch (error) {

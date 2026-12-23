@@ -61,7 +61,9 @@ export interface Library {
   games: Entry[];
   hiddenCount: number;
 }
+export type ThemeName = 'normal' | 'noel';
 export interface Settings {
+  theme: ThemeName;
   closeToTray: boolean;
   minimizeOnLaunch: boolean;
   autostart: boolean;
@@ -108,6 +110,8 @@ export type Tab = 'jeux' | 'temps' | 'securite';
 
 /** API exposée par electron/preload.js. */
 export interface Bridge {
+  /** Thème enregistré au moment de l'ouverture de la fenêtre. */
+  theme: ThemeName;
   weather(force?: boolean): Promise<Weather>;
   processes(): Promise<ProcessGroup[]>;
   onSystem(listener: (snapshot: SystemSnapshot) => void): () => void;

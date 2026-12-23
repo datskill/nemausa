@@ -9,6 +9,7 @@ const { getWeather } = require('./weather');
 const { SystemMonitor, topProcesses } = require('./system');
 const { scan, localSteamArt } = require('./hub');
 const { PlaytimeTracker, runningPrograms, POLL } = require('./playtime');
+const { THEMES, isTheme, themeOf } = require('./themes');
 const { Updater } = require('./updater');
 const { smokeDir, runSmokeTest } = require('./smoke');
 const { checkLibraries, worthNotifying } = require('./security');
@@ -275,6 +276,7 @@ function handle(channel, listener) {
 
 const settings = () => ({
   ...store.data.settings,
+  theme: themeOf(store.data.settings),
   autostart: app.isPackaged && app.getLoginItemSettings().openAtLogin,
   autostartAvailable: app.isPackaged,
   version: app.getVersion(),
@@ -363,6 +365,7 @@ function registerHandlers() {
     for (const key of ['closeToTray', 'minimizeOnLaunch']) {
       if (typeof change?.[key] === 'boolean') store.data.settings[key] = change[key];
     }
+    if (isTheme(change?.theme)) store.data.settings.theme = change.theme;
     if (typeof change?.autostart === 'boolean' && app.isPackaged) {
       app.setLoginItemSettings({ openAtLogin: change.autostart });
     }
@@ -381,19 +384,26 @@ function showWindow() {
 }
 
 function createWindow() {
+  const theme = themeOf(store.data.settings);
   win = new BrowserWindow({
     width: 1320,
     height: 900,
     minWidth: 900,
     minHeight: 700,
     show: false,
-    backgroundColor: '#171b23',
+    backgroundColor: THEMES[theme],
     icon: ICON,
     title: 'Nemausa',
     titleBarStyle: 'hidden',
     // Boutons de fenêtre posés directement sur le ciel.
     titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 40 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      additionalArguments: [`--nemausa-theme=${theme}`],
+    },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   if (!DEV_URL) win.webContents.on('will-navigate', (event) => event.preventDefault());

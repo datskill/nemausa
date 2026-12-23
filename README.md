@@ -40,6 +40,7 @@ Il faut Node.js 22.22.3 ou plus récent (ou 24.15+), puis `npm install`.
 - `electron/security.js` : contrôle des bibliothèques ; `scripts/inventory.js` en dresse la liste à chaque `npm start`
 - `electron/updater.js` : mises à jour depuis les Releases GitHub
 - `electron/smoke.js` : test d'ouverture utilisé par la CI
+- `electron/themes.js`, `src/app/theme-state.ts` et `src/styles.css` : thèmes (Normal, Noël)
 - `src/app/` : interface Angular
 
 ## À savoir
