@@ -13,6 +13,7 @@ const DEFAULTS = {
   playtime: { days: {}, totals: {}, names: {} },
   security: null,
   securitySeen: [],
+  uninstalled: [],
   settings: { closeToTray: true, minimizeOnLaunch: true, theme: 'normal' },
 };
 

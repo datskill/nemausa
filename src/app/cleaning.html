@@ -1,0 +1,112 @@
+<header>
+  <h1>Nettoyage</h1>
+  <div class="vues" role="group" aria-label="Affichage">
+    <button type="button" data-vue="programmes" [attr.aria-pressed]="view() === 'programmes'" (click)="show('programmes')">Programmes</button>
+    <button type="button" data-vue="fichiers" [attr.aria-pressed]="view() === 'fichiers'" (click)="show('fichiers')">Fichiers</button>
+  </div>
+</header>
+
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+
+@if (view() === 'programmes') {
+  <div class="outils">
+    <label class="recherche">
+      <app-icon name="chercher" [size]="18" />
+      <input #search type="search" placeholder="Rechercher un programme" aria-label="Rechercher un programme" [value]="query()" (input)="query.set(search.value)">
+    </label>
+    <label class="tri muted">
+      Trier par
+      <select #tri [value]="sort()" (change)="sort.set($any(tri.value))">
+        <option value="nom">Nom</option>
+        <option value="taille">Taille</option>
+        <option value="date">Installation récente</option>
+      </select>
+    </label>
+  </div>
+  @if (programs(); as all) {
+    <p class="muted compte">
+      {{ all.length }} programmes. Ceux du Microsoft Store se gèrent dans
+      <button type="button" class="lien" (click)="openWindows()">les paramètres de Windows</button>.
+    </p>
+    <ul class="carte">
+      @for (p of shown(); track p.id) {
+        <li class="programme">
+          @if (p.hasIcon && !broken().has(p.id)) {
+            <img [src]="icon(p)" alt="" width="28" height="28" loading="lazy" (error)="markBroken(p.id)">
+          } @else {
+            <span class="initiale" aria-hidden="true">{{ p.name.charAt(0) }}</span>
+          }
+          <div>
+            <p class="nom" [title]="p.name">{{ p.name }}</p>
+            <p class="muted detail">{{ p.publisher || 'Éditeur inconnu' }}{{ p.version ? ', version ' + p.version : '' }}</p>
+          </div>
+          <span class="muted date">{{ p.installed ? (p.installed | date: 'd MMM y') : '' }}</span>
+          <span class="taille">{{ p.size ? size(p.size) : '' }}</span>
+          @if (p.canUninstall) {
+            <button type="button" class="bouton" [attr.aria-label]="'Désinstaller ' + p.name" [disabled]="busy()" (click)="uninstall(p)">Désinstaller</button>
+          } @else {
+            <button type="button" class="bouton" [attr.aria-label]="'Gérer ' + p.name + ' dans Windows'" (click)="openWindows()">Gérer</button>
+          }
+        </li>
+      } @empty {
+        <li class="muted">Aucun programme ne correspond à « {{ query() }} ».</li>
+      }
+    </ul>
+  } @else if (busy()) {
+    <p class="muted attente">Lecture des programmes installés…</p>
+  } @else {
+    <button type="button" class="bouton" (click)="loadPrograms()">Réessayer</button>
+  }
+} @else {
+  @if (temp(); as categories) {
+    <section class="carte">
+      <h2>Fichiers temporaires et caches</h2>
+      @for (c of categories; track c.id) {
+        <label class="categorie">
+          <input type="checkbox" [checked]="chosenTemp().has(c.id)" [disabled]="!c.size || busy()" (change)="toggle('temp', c.id)">
+          <span><b>{{ c.name }}</b><br><span class="muted detail">{{ c.detail }}</span></span>
+          <span class="taille">{{ c.size ? size(c.size) : 'Vide' }}</span>
+        </label>
+      }
+      <footer>
+        <button type="button" class="bouton" (click)="scan()" [disabled]="busy()">Analyser à nouveau</button>
+        <button type="button" class="bouton principal" (click)="cleanTemp()" [disabled]="busy() || !tempSize()">{{ busy() ? 'En cours…' : 'Supprimer ' + size(tempSize()) }}</button>
+      </footer>
+    </section>
+
+    <section class="carte">
+      <h2>Dossiers oubliés dans AppData</h2>
+      <p class="muted detail">
+        Aucun programme installé ne correspond à ces dossiers, et ils n'ont pas changé depuis six mois ou viennent d'un programme que tu as désinstallé ici.
+        Un programme sans installateur peut s'y trouver par erreur : ouvre le dossier en cas de doute.
+      </p>
+      @for (f of forgotten(); track f.id) {
+        <div class="categorie">
+          <input type="checkbox" [id]="'d-' + f.id" [checked]="chosenFolders().has(f.id)" [disabled]="busy()" (change)="toggle('folder', f.id)">
+          <label [attr.for]="'d-' + f.id">
+            <b>{{ f.name }}</b><span class="muted detail place">{{ f.place }}</span><br>
+            <span class="muted detail">{{ f.from ? 'Laissé par ' + f.from : 'Dernier changement en ' + (f.modified | date: 'MMMM y') }}</span>
+            @if (f.saves) { <span class="sauvegardes">Contient peut-être des sauvegardes</span> }
+          </label>
+          <button type="button" class="ouvrir" [attr.aria-label]="'Ouvrir l\'emplacement de ' + f.name" title="Ouvrir l'emplacement" (click)="reveal(f.id)"><app-icon name="dossier" /></button>
+          <span class="taille">{{ size(f.size) }}</span>
+        </div>
+      } @empty {
+        <p class="rien">Aucun dossier oublié trouvé.</p>
+      }
+      @if (forgotten().length) {
+        <footer>
+          <button type="button" class="bouton principal" (click)="trash()" [disabled]="busy() || !chosenFolders().size">
+            {{ chosenFolders().size ? 'Mettre ' + size(foldersSize()) + ' à la corbeille' : 'Mettre à la corbeille' }}
+          </button>
+        </footer>
+      }
+    </section>
+  } @else if (busy()) {
+    <p class="muted attente">Analyse des fichiers… Cela peut prendre une minute.</p>
+  } @else {
+    <button type="button" class="bouton" (click)="scan()">Réessayer</button>
+  }
+}

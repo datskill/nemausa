@@ -106,7 +106,35 @@ export interface Update {
   status: 'disabled' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'error';
   version: string | null;
 }
-export type Tab = 'jeux' | 'temps' | 'securite';
+export interface Program {
+  id: string;
+  name: string;
+  version: string;
+  publisher: string;
+  /** Octets, 0 si le programme ne l'indique pas. */
+  size: number;
+  installed: string | null;
+  hasIcon: boolean;
+  canUninstall: boolean;
+}
+export interface TempCategory {
+  id: string;
+  name: string;
+  detail: string;
+  checked: boolean;
+  size: number;
+}
+export interface ForgottenFolder {
+  id: string;
+  name: string;
+  place: string;
+  size: number;
+  modified: number;
+  saves: boolean;
+  /** Programme désinstallé depuis Nemausa qui a laissé ce dossier. */
+  from: string | null;
+}
+export type Tab = 'jeux' | 'temps' | 'nettoyage' | 'securite';
 
 /** API exposée par electron/preload.js. */
 export interface Bridge {
@@ -131,6 +159,15 @@ export interface Bridge {
   onSecurity(listener: (security: Security) => void): () => void;
   openAdvisory(ghsa: string): Promise<void>;
   onOpenTab(listener: (tab: Tab) => void): () => void;
+  programs(): Promise<{ programs: Program[]; removed: string[] }>;
+  /** Faux si la personne a annulé. */
+  uninstall(id: string): Promise<boolean>;
+  openWindowsApps(): Promise<void>;
+  scanCleanup(): Promise<{ temp: TempCategory[]; forgotten: ForgottenFolder[] }>;
+  /** Null si la personne a annulé. */
+  cleanTemp(ids: string[]): Promise<{ freed: number; kept: number } | null>;
+  trashForgotten(ids: string[]): Promise<{ moved: number; size: number; failed: number; forgotten: ForgottenFolder[] } | null>;
+  showForgotten(id: string): Promise<void>;
   update(): Promise<Update>;
   checkUpdate(): Promise<Update>;
   installUpdate(): Promise<void>;

@@ -9,6 +9,8 @@ const { getWeather } = require('./weather');
 const { SystemMonitor, topProcesses } = require('./system');
 const { scan, localSteamArt } = require('./hub');
 const { PlaytimeTracker, runningPrograms, POLL } = require('./playtime');
+const { readInstalled, toPrograms, startUninstaller } = require('./programs');
+const { scanTemp, cleanTemp, scanForgotten, isRemovable } = require('./cleanup');
 const { THEMES, isTheme, themeOf } = require('./themes');
 const { Updater } = require('./updater');
 const { smokeDir, runSmokeTest } = require('./smoke');
@@ -202,6 +204,101 @@ function startSecurityChecks() {
   }, 60 * 60 * 1000);
 }
 
+/* ---------- Programmes et nettoyage ---------- */
+
+let programs = [];
+let forgotten = [];
+/** Désinstallations ouvertes, en attente de confirmation par la disparition du programme. */
+const uninstalling = new Map();
+
+const formatSize = (bytes) =>
+  bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(bytes / 1024 ** 2).toLocaleString('fr-FR')} Mo`;
+
+async function confirm(message, detail, action) {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    title: 'Nemausa',
+    message,
+    detail,
+    buttons: [action, 'Annuler'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  return response === 0;
+}
+
+async function listPrograms() {
+  const { apps } = await readInstalled();
+  if (!apps.length && process.platform === 'win32') throw new Error('Windows n\'a pas renvoyé la liste des programmes. Réessaie.');
+  programs = toPrograms(apps);
+  const removed = [...uninstalling].filter(([id]) => !programs.some((p) => p.id === id)).map(([, name]) => name);
+  for (const id of [...uninstalling.keys()]) if (!programs.some((p) => p.id === id)) uninstalling.delete(id);
+  if (removed.length) {
+    // Retenu pour proposer ensuite les dossiers que ces programmes ont laissés.
+    store.data.uninstalled = [...new Set([...store.data.uninstalled, ...removed])].slice(-50);
+    store.save();
+  }
+  return {
+    removed,
+    programs: programs.map(({ icon: file, uninstaller, ...p }) => ({ ...p, hasIcon: Boolean(file), canUninstall: Boolean(uninstaller) })),
+  };
+}
+
+async function uninstall(id) {
+  const program = programs.find((p) => p.id === id);
+  if (!program?.uninstaller) throw new Error('Ce programme se désinstalle depuis les paramètres de Windows.');
+  if (!(await confirm(`Désinstaller ${program.name} ?`, 'Le désinstalleur du programme va s\'ouvrir. Suis ses instructions pour terminer.', 'Désinstaller'))) return false;
+  await startUninstaller(program.uninstaller);
+  uninstalling.set(id, program.name);
+  return true;
+}
+
+const forgottenView = () => forgotten.map(({ file, ...folder }) => folder);
+
+async function scanCleanup() {
+  const temp = await scanTemp();
+  if (process.platform !== 'win32') return { temp, forgotten: [] };
+  forgotten = await scanForgotten({
+    installed: await readInstalled(),
+    games: allEntries().map((entry) => entry.name),
+    uninstalled: store.data.uninstalled,
+  });
+  return { temp, forgotten: forgottenView() };
+}
+
+async function runCleanTemp(ids) {
+  const chosen = Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+  if (!chosen.length) return null;
+  const bin = chosen.includes('corbeille') ? ' La corbeille sera vidée : son contenu ne pourra plus être récupéré.' : '';
+  if (!(await confirm('Supprimer définitivement ces fichiers ?', `Les fichiers encore utilisés par un programme seront laissés en place.${bin}`, 'Supprimer'))) return null;
+  return cleanTemp(chosen);
+}
+
+async function trashForgotten(ids) {
+  const chosen = forgotten.filter((f) => Array.isArray(ids) && ids.includes(f.id));
+  if (!chosen.length) return null;
+  const names = chosen.slice(0, 12).map((f) => `${f.name} (${formatSize(f.size)}${f.saves ? ', sauvegardes possibles' : ''})`);
+  if (chosen.length > 12) names.push(`et ${chosen.length - 12} autres`);
+  const title = chosen.length === 1 ? 'Mettre ce dossier à la corbeille ?' : `Mettre ces ${chosen.length} dossiers à la corbeille ?`;
+  if (!(await confirm(title, `${names.join('\n')}\n\nTu pourras les restaurer depuis la corbeille tant qu'elle n'est pas vidée.`, 'Mettre à la corbeille'))) return null;
+  let moved = 0;
+  let size = 0;
+  for (const folder of chosen) {
+    if (!(await isRemovable(folder.file))) continue;
+    try {
+      // Windows refuse si le dossier est trop gros pour la corbeille : il n'est alors pas supprimé.
+      await shell.trashItem(folder.file);
+      moved++;
+      size += folder.size;
+      forgotten = forgotten.filter((f) => f !== folder);
+    } catch {
+      // dossier utilisé ou trop gros : il reste dans la liste
+    }
+  }
+  return { moved, size, failed: chosen.length - moved, forgotten: forgottenView() };
+}
+
 /* ---------- Images ---------- */
 
 const notFound = () => new Response(null, { status: 404 });
@@ -233,7 +330,7 @@ async function art(id, kind) {
 }
 
 async function icon(id) {
-  let file = findEntry(id)?.cover?.file;
+  let file = findEntry(id)?.cover?.file ?? programs.find((p) => p.id === id)?.icon;
   if (!file) return notFound();
   if (path.extname(file).toLowerCase() === '.lnk') {
     try {
@@ -351,6 +448,17 @@ function registerHandlers() {
     // Seule une alerte affichée peut être ouverte dans le navigateur.
     const known = store.data.security?.findings.find((f) => f.ghsa && f.ghsa === ghsa);
     if (known) return shell.openExternal(`https://github.com/advisories/${known.ghsa}`);
+  });
+
+  handle('programs:list', () => listPrograms());
+  handle('programs:uninstall', (id) => uninstall(id));
+  handle('programs:windows', () => shell.openExternal('ms-settings:appsfeatures'));
+  handle('cleanup:scan', () => scanCleanup());
+  handle('cleanup:temp', (ids) => runCleanTemp(ids));
+  handle('cleanup:trash', (ids) => trashForgotten(ids));
+  handle('cleanup:show', (id) => {
+    const folder = forgotten.find((f) => f.id === id);
+    if (folder) shell.showItemInFolder(folder.file);
   });
 
   handle('update:get', () => updater.state);
