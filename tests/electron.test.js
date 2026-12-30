@@ -231,3 +231,77 @@ test('thèmes : choix conservé, valeur inconnue ramenée au thème normal', () 
   assert.equal(themeOf({ theme: 'inconnu' }), 'normal');
   assert.ok(!isTheme('toString'));
 });
+
+const { toPrograms, parseCommand } = require('../electron/programs');
+const { scanTemp, cleanTemp, scanForgotten, isRemovable } = require('../electron/cleanup');
+
+test('désinstallation : commandes du registre', () => {
+  const env = { SystemRoot: 'C:\\Windows', ProgramFiles: 'C:\\Program Files' };
+  const options = { env, exists: (f) => !f.includes('absent') };
+  assert.deepEqual(parseCommand('"C:\\Mon App\\unins000.exe" /x "a b"', options), { file: 'C:\\Mon App\\unins000.exe', args: '/x "a b"' });
+  assert.deepEqual(parseCommand('%ProgramFiles%\\Mon App\\un.exe --go', options), { file: 'C:\\Program Files\\Mon App\\un.exe', args: '--go' });
+  assert.equal(parseCommand('MsiExec.exe /X{1}', options).file, 'C:\\Windows\\System32\\MsiExec.exe');
+  for (const refused of ['\\\\serveur\\x\\un.exe', '"\\\\serveur\\x\\un.exe"', 'un.exe /S', '"C:\\absent\\un.exe"', 'cmd /c del', '"C:\\x\\un.bat"']) {
+    assert.equal(parseCommand(refused, options), null, refused);
+  }
+  const app = (name, more = {}) => ({ key: name, child: name, name, version: '1', publisher: 'X', size: 2048, date: '20250211', command: '"C:\\a\\u.exe"', icon: '"C:\\a\\a.exe",0', dir: '', msi: false, system: false, ...more });
+  const guid = '{12345678-1234-1234-1234-1234567890AB}';
+  const list = toPrograms([app('Zed'), app('Zed', { key: 'copie' }), app('Composant', { system: true }), app('Nemausa 1.4.1'), app('Msi', { msi: true, child: guid, command: `MsiExec.exe /I${guid}` })], options);
+  assert.deepEqual(list.map((p) => p.name), ['Msi', 'Zed']);
+  assert.equal(list[0].uninstaller.args, `/x${guid}`);
+  assert.deepEqual([list[1].size, list[1].installed, list[1].icon], [2048 * 1024, '2025-02-11', 'C:\\a\\a.exe']);
+});
+
+function fakeAppData() {
+  const root = temp();
+  const env = { APPDATA: path.join(root, 'Roaming'), LOCALAPPDATA: path.join(root, 'Local') };
+  for (const dir of [env.APPDATA, path.join(env.LOCALAPPDATA, 'Temp'), path.join(root, 'LocalLow')]) fs.mkdirSync(dir, { recursive: true });
+  return { root, env };
+}
+// La date de création ne se falsifie pas : on avance plutôt l'horloge de l'analyse.
+const later = (days) => Date.now() + days * 86400000;
+
+test('fichiers temporaires : récents gardés, liens jamais suivis', async () => {
+  const { root, env } = fakeAppData();
+  const tmp = path.join(env.LOCALAPPDATA, 'Temp');
+  const precious = path.join(root, 'Documents');
+  write(path.join(precious, 'important.txt'), 'important');
+  write(path.join(tmp, 'vieux', 'a.bin'), 'x'.repeat(1000));
+  fs.symlinkSync(precious, path.join(tmp, 'vieux', 'lien'), 'junction');
+  fs.symlinkSync(precious, path.join(tmp, 'lien'), 'junction');
+  assert.equal((await scanTemp({ env })).find((c) => c.id === 'temp').size, 0); // tout est récent
+  assert.deepEqual(await cleanTemp(['temp'], { env }), { freed: 0, kept: 0 });
+  assert.ok(fs.existsSync(path.join(tmp, 'vieux', 'a.bin')));
+
+  const now = later(3);
+  assert.equal((await scanTemp({ env, now })).find((c) => c.id === 'temp').size, 1000);
+  assert.deepEqual(await cleanTemp(['rapports', 'inconnu', '../Roaming'], { env, now }), { freed: 0, kept: 0 });
+  assert.deepEqual(await cleanTemp(['temp'], { env, now }), { freed: 1000, kept: 0 });
+  assert.ok(!fs.existsSync(path.join(tmp, 'vieux')));
+  assert.equal(fs.readFileSync(path.join(precious, 'important.txt'), 'utf8'), 'important');
+});
+
+test('dossiers oubliés : seulement sans programme, anciens et non protégés', async () => {
+  const { root, env } = fakeAppData();
+  const folders = ['Oublie', 'discord', 'Obsidian Notes', 'Microsoft', 'NVIDIA Corporation', 'Bitwarden', 'EditeurX', 'Path of Exile 2', 'LecteurAudio'];
+  for (const name of folders) write(path.join(env.APPDATA, name, 'f.txt'), 'abc');
+  write(path.join(root, 'LocalLow', 'StudioInde', 'saves', 'slot1.sav'), 'abc');
+  fs.symlinkSync(root, path.join(env.APPDATA, 'RaccourciAncien'), 'junction');
+  const installed = {
+    apps: [{ name: 'Discord', publisher: 'Discord Inc.', dir: '' }, { name: 'Truc', publisher: 'Editeur X', dir: 'C:\\Outils\\Truc' }],
+    store: [],
+    running: ['Obsidian'],
+  };
+  const options = { installed, games: ['Path of Exile 2'], uninstalled: ['Lecteur Audio 3'], env };
+  assert.deepEqual((await scanForgotten(options)).map((f) => f.name), ['LecteurAudio']); // désinstallé ici : proposé même récent
+  const found = await scanForgotten({ ...options, now: later(200) });
+  assert.deepEqual(found.map((f) => f.name).sort(), ['LecteurAudio', 'Oublie', 'StudioInde']);
+  assert.equal(found.find((f) => f.name === 'StudioInde').saves, true);
+  assert.equal(found.find((f) => f.name === 'LecteurAudio').from, 'Lecteur Audio 3');
+  await assert.rejects(scanForgotten({ ...options, installed: { apps: [], store: [], running: [] } }), /illisible/);
+
+  assert.equal(await isRemovable(path.join(env.APPDATA, 'Oublie'), env), true);
+  for (const file of [env.APPDATA, root, path.join(env.APPDATA, 'Microsoft'), path.join(env.APPDATA, 'RaccourciAncien'), path.join(env.APPDATA, 'Oublie', 'f.txt'), path.join(env.APPDATA, 'absent')]) {
+    assert.equal(await isRemovable(file, env), false, file);
+  }
+});

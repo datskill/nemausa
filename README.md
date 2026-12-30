@@ -38,6 +38,8 @@ Il faut Node.js 22.22.3 ou plus récent (ou 24.15+), puis `npm install`.
 - `electron/weather.js` : Open-Meteo ; les coordonnées de Nîmes sont en haut du fichier
 - `electron/playtime.js` : temps de jeu par jour ; les programmes ignorés sont dans `NOT_A_GAME`
 - `electron/security.js` : contrôle des bibliothèques ; `scripts/inventory.js` en dresse la liste à chaque `npm start`
+- `electron/programs.js` : liste des programmes et lancement de leur désinstalleur
+- `electron/cleanup.js` : fichiers temporaires et dossiers oubliés ; les dossiers jamais proposés sont dans `PROTECTED`
 - `electron/updater.js` : mises à jour depuis les Releases GitHub
 - `electron/smoke.js` : test d'ouverture utilisé par la CI
 - `electron/themes.js`, `src/app/theme-state.ts` et `src/styles.css` : thèmes (Normal, Noël)

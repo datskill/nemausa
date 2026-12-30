@@ -31,7 +31,7 @@ let library: Library = {
 let settings: Settings = {
   theme: 'normal',
   closeToTray: true, minimizeOnLaunch: true, autostart: false, autostartAvailable: true,
-  version: '1.4.0', shortcut: 'Ctrl + Alt + N', shortcutActive: true,
+  version: '1.5.0', shortcut: 'Ctrl + Alt + N', shortcutActive: true,
 };
 
 function weather(): Weather {
@@ -76,8 +76,8 @@ const security: Security = {
     electron: { version: '45.8.2', latest: '45.8.4', outdated: true, supported: true, latestMajor: 45 },
     findings: [
       { id: 'a', ghsa: 'GHSA-xxxx-xxxx-xxx2', cve: 'CVE-0000-00001', name: 'exemple-moteur', version: '2.1.0', fixed: '2.1.3', runtime: true, title: 'Exemple de faille dans une bibliothèque embarquée', severity: 'high', score: 8.1 },
-      { id: 'b', ghsa: 'GHSA-xxxx-xxxx-xxx3', cve: 'CVE-0000-00002', name: 'exemple-outil', version: '1.4.0', fixed: '1.4.2', runtime: false, title: 'Exemple de faille dans un outil de compilation', severity: 'moderate', score: 5.3 },
-      { id: 'c', ghsa: 'GHSA-xxxx-xxxx-xxx4', cve: null, name: 'exemple-outil', version: '1.4.0', fixed: null, runtime: false, title: 'Autre exemple, sans correctif publié', severity: 'low', score: null },
+      { id: 'b', ghsa: 'GHSA-xxxx-xxxx-xxx3', cve: 'CVE-0000-00002', name: 'exemple-outil', version: '1.5.0', fixed: '1.4.2', runtime: false, title: 'Exemple de faille dans un outil de compilation', severity: 'moderate', score: 5.3 },
+      { id: 'c', ghsa: 'GHSA-xxxx-xxxx-xxx4', cve: null, name: 'exemple-outil', version: '1.5.0', fixed: null, runtime: false, title: 'Autre exemple, sans correctif publié', severity: 'low', score: null },
     ],
   },
 };
@@ -130,8 +130,33 @@ export const demoBridge: Bridge = {
   onSecurity: never,
   openAdvisory: async () => undefined,
   onOpenTab: never,
-  update: async () => ({ status: 'ready', version: '1.4.1' }),
-  checkUpdate: async () => ({ status: 'ready', version: '1.4.1' }),
+  programs: async () => ({
+    removed: [],
+    programs: [
+      ['Atelier Photo', '12.4', 'Studio Exemple', 3.4, '2025-02-11'], ['Bloc-notes Plus', '8.7', 'Exemple Libre', 0.02, '2024-09-30'], ['Éditeur vidéo', '20.1', 'Studio Exemple', 6.8, '2025-11-02'],
+      ['Lecteur multimédia', '3.0.21', 'Exemple Libre', 0.18, '2023-05-17'], ['Outil de clavier', '1.9', 'Marque Exemple', 0.42, null], ['Suite bureautique', '26.2', 'Exemple Libre', 1.6, '2026-08-20'], ['Vieux jeu de course', '1.0', 'Jeux Exemple', 41.5, '2022-12-26'],
+    ].map(([name, version, publisher, gb, installed], i) => ({ id: `p${i}`, name: String(name), version: String(version), publisher: String(publisher), size: Number(gb) * GB, installed: installed as string | null, hasIcon: false, canUninstall: i !== 4 })),
+  }),
+  uninstall: async () => false,
+  openWindowsApps: async () => undefined,
+  scanCleanup: async () => ({
+    temp: [
+      { id: 'temp', name: 'Fichiers temporaires', detail: "Restes d'installations et de programmes, inutilisés depuis au moins 2 jours", checked: true, size: 4.7 * GB },
+      { id: 'rapports', name: 'Rapports de plantage', detail: 'Enregistrés par Windows quand un programme se ferme brutalement', checked: true, size: 0.6 * GB },
+      { id: 'shaders', name: 'Cache graphique ancien', detail: 'Inutilisé depuis 30 jours. Un vieux jeu relancé peut saccader un peu, le temps de le recréer', checked: false, size: 1.9 * GB },
+      { id: 'corbeille', name: 'Corbeille', detail: 'Tout son contenu sera perdu, y compris les dossiers que Nemausa y a mis', checked: false, size: 0 },
+    ],
+    forgotten: [
+      { id: 'a', name: 'AncienneMessagerie', place: 'Roaming', size: 1.3 * GB, modified: Date.now() - 420 * 86400000, saves: false, from: null },
+      { id: 'b', name: 'PetitJeuIndé', place: 'LocalLow', size: 0.24 * GB, modified: Date.now() - 800 * 86400000, saves: true, from: null },
+      { id: 'c', name: 'LecteurAudio', place: 'Local', size: 0.09 * GB, modified: Date.now() - 3 * 86400000, saves: false, from: 'Lecteur Audio' },
+    ],
+  }),
+  cleanTemp: async () => null,
+  trashForgotten: async () => null,
+  showForgotten: async () => undefined,
+  update: async () => ({ status: 'ready', version: '1.5.1' }),
+  checkUpdate: async () => ({ status: 'ready', version: '1.5.1' }),
   installUpdate: async () => undefined,
   onUpdate: never,
   settings: async () => settings,

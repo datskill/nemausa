@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Tab, bridge, isDemo } from './bridge';
+import { Cleaning } from './cleaning';
 import { Forecast } from './forecast';
 import { Hub } from './hub';
 import { Icon } from './icon';
@@ -13,12 +14,12 @@ import { UpdateState } from './update-state';
 
 @Component({
   selector: 'app-root',
-  imports: [Forecast, Hub, Icon, Playtime, Resources, SecurityPanel, Settings, SkyBanner],
+  imports: [Cleaning, Forecast, Hub, Icon, Playtime, Resources, SecurityPanel, Settings, SkyBanner],
   template: `
     <app-sky />
     <nav aria-label="Sections">
       @for (t of tabs; track t.id) {
-        <button type="button" [class.actif]="tab() === t.id" [attr.aria-current]="tab() === t.id ? 'page' : null" (click)="tab.set(t.id)">
+        <button type="button" [attr.data-tab]="t.id" [class.actif]="tab() === t.id" [attr.aria-current]="tab() === t.id ? 'page' : null" (click)="tab.set(t.id)">
           <app-icon [name]="t.id" [size]="22" />{{ t.name }}
           @if (t.id === 'securite' && security.alerts(); as n) {
             <span class="pastille" [attr.aria-label]="n === 1 ? '1 alerte' : n + ' alertes'">{{ n }}</span>
@@ -37,6 +38,7 @@ import { UpdateState } from './update-state';
       <app-hub [active]="tab() === 'jeux'" [hidden]="tab() !== 'jeux'" />
       @switch (tab()) {
         @case ('temps') { <app-playtime /> }
+        @case ('nettoyage') { <app-cleaning /> }
         @case ('securite') { <app-security /> }
       }
     </main>
@@ -74,6 +76,7 @@ export class App {
   protected readonly tabs: { id: Tab; name: string }[] = [
     { id: 'jeux', name: 'Jeux' },
     { id: 'temps', name: 'Temps' },
+    { id: 'nettoyage', name: 'Nettoyage' },
     { id: 'securite', name: 'Sécurité' },
   ];
 
