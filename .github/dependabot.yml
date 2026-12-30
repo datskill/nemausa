@@ -6,6 +6,10 @@ updates:
       interval: weekly
       day: saturday
     open-pull-requests-limit: 5
+    ignore:
+      # Angular 22 exige TypeScript 6.0 : à retirer lors du passage à la version suivante d'Angular.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     groups:
       # Les paquets Angular doivent avancer ensemble.
       angular:
