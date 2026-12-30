@@ -1,6 +1,6 @@
 {
   "name": "nemausa",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "scripts": {
     "start": "npm run inventory && ng build && electron .",
     "dev": "npm run inventory && concurrently -k \"ng serve\" \"npm run dev:electron\"",
@@ -19,7 +19,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "concurrently": "^10.1.0",
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
+    "electron-builder": "^26.18.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "wait-on": "^9.5.1"
@@ -72,6 +72,14 @@
   "overrides": {
     "electron-updater": {
       "semver": "^7.8.6"
+    },
+    "tar": "^8.2.3",
+    "app-builder-lib": {
+      "minimatch": "^11.0.31",
+      "semver": "^7.8.6"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.31"
     }
   }
 }
